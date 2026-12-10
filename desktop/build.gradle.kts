@@ -41,23 +41,38 @@ compose.desktop {
     application {
         mainClass = "com.saheed.videodownloader.desktop.MainKt"
         nativeDistributions {
-            // .msi needs the WiX toolset; without it, use createDistributable / packageZip below.
+            // `gradlew :desktop:packageMsi` → build/compose/binaries/main/msi/Video Downloader-1.0.0.msi.
+            // The Compose plugin downloads WiX (the free Windows installer builder) by itself.
             targetFormats(TargetFormat.Msi)
-            packageName = "VideoDownloader"
+            // Also the install folder (%LOCALAPPDATA%\Video Downloader), the .exe and shortcut name. It must
+            // differ from the data folder (%LOCALAPPDATA%\VideoDownloader): uninstalling deletes the install folder.
+            packageName = "Video Downloader"
             packageVersion = "1.0.0"
             description = "Download videos and MP3s with yt-dlp"
             vendor = "Saheed"
             // The packaged app carries its own trimmed-down Java with only these parts
             // (from `gradlew :desktop:suggestRuntimeModules`, plus jdk.crypto.ec for HTTPS on Java 21).
             modules("java.instrument", "java.net.http", "jdk.unsupported", "jdk.crypto.ec")
-            // The .exe's icon (Play-down); drawn by icons/make_icons.py. The window icon follows the theme.
-            windows { iconFile.set(project.file("icons/VideoDownloader.ico")) }
+            windows {
+                // The .exe's icon (Play-down); drawn by icons/make_icons.py. The window icon follows the theme.
+                iconFile.set(project.file("icons/VideoDownloader.ico"))
+                // The .msi installer: Start menu entry and desktop shortcut, installed for the current
+                // user only (no admin prompt), in a folder the person can change.
+                menu = true
+                menuGroup = "Video Downloader"
+                shortcut = true
+                perUserInstall = true
+                dirChooser = true
+                // Fixed ID for "this app": a newer installer then replaces the old version instead of
+                // installing next to it. Never change it.
+                upgradeUuid = "dcd2dd61-4f9d-4782-b2f6-c47220711a7d"
+            }
         }
     }
 }
 
 // `gradlew :desktop:packageZip` → desktop/build/dist/VideoDownloader-<version>-windows.zip:
-// the VideoDownloader folder (exe + its own Java), ready to attach to a GitHub Release.
+// the "Video Downloader" folder (exe + its own Java), ready to attach to a GitHub Release.
 tasks.register<Zip>("packageZip") {
     dependsOn("createDistributable")
     from(layout.buildDirectory.dir("compose/binaries/main/app"))

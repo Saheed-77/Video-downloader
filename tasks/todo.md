@@ -109,6 +109,11 @@ Nothing has run on a phone yet, so every "phone check pending" above still needs
   - No x86_64 for ChromeOS (decision 12).
   - allowBackup deprecation.
 
+- [x] R1: GitHub release `v1.0.0` (Saheed-77/Video-downloader): `VideoDownloader-1.0.0.msi` (per-user installer, Start menu + desktop shortcut),
+  `VideoDownloader-1.0.0-windows.zip` (portable) and `VideoDownloader-1.0.0.apk` (debug-signed on the new PC; uninstall an older build first if Android refuses).
+  Installs to `%LOCALAPPDATA%\Video Downloader` (packageName with a space), apart from the data folder `%LOCALAPPDATA%\VideoDownloader`, because uninstalling deletes the install folder; checked that uninstall keeps the data.
+  First-start downloads now time out (30 s connect) and Home shows **Try again** instead of hanging; checked with a dead proxy.
+
 ## Next
 - [ ] Run `tasks/test-matrix.md` on the S24, then review the three Android checkpoints above
 - [ ] After that: push to GitHub + attach the APK to a GitHub Release (decision 15), then Phase 4 (iPhone)

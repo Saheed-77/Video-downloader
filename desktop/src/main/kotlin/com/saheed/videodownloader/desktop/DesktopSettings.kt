@@ -11,7 +11,10 @@ import java.util.Properties
  */
 object DesktopSettings {
 
-    /** `%LOCALAPPDATA%\VideoDownloader`: engine, settings and the downloads list. */
+    /**
+     * `%LOCALAPPDATA%\VideoDownloader`: engine, settings and the downloads list. Kept apart from the
+     * install folder (`%LOCALAPPDATA%\Video Downloader`, with a space) so uninstalling or updating keeps them.
+     */
     val dataDir: File = File(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"), "VideoDownloader")
         .apply { mkdirs() }
 

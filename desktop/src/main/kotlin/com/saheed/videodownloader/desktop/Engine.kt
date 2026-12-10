@@ -6,6 +6,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.StandardCopyOption
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 
@@ -29,7 +30,11 @@ object Engine {
             .map(::File).firstOrNull { File(it, "ffmpeg.exe").isFile }
             ?: DesktopSettings.binDir.takeIf { File(it, "ffmpeg.exe").isFile }
 
-    private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
+    // Give up on a dead connection after 30 s instead of waiting forever (Home then offers "Try again").
+    private val http = HttpClient.newBuilder()
+        .followRedirects(HttpClient.Redirect.NORMAL)
+        .connectTimeout(Duration.ofSeconds(30))
+        .build()
 
     /**
      * Makes sure yt-dlp and ffmpeg are there (downloading them on first start) and updates yt-dlp
@@ -97,7 +102,9 @@ object Engine {
 
     private fun download(url: String, target: File) {
         val tmp = File(target.parentFile, target.name + ".part")
-        val response = http.send(HttpRequest.newBuilder(URI(url)).build(), HttpResponse.BodyHandlers.ofFile(tmp.toPath()))
+        // timeout(): how long to wait for the server to start answering (not for the whole file).
+        val request = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(60)).build()
+        val response = http.send(request, HttpResponse.BodyHandlers.ofFile(tmp.toPath()))
         check(response.statusCode() == 200) { "Download failed (${response.statusCode()}): $url" }
         java.nio.file.Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }

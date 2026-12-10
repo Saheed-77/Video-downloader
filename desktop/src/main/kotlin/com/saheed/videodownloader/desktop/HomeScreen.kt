@@ -60,6 +60,7 @@ object HomeState {
     var text by mutableStateOf("")
     var engineStatus by mutableStateOf("Getting the downloader ready…")
     var engineReady by mutableStateOf(false)
+    var engineFailed by mutableStateOf(false)
     var lookingUp by mutableStateOf(false)
     var result by mutableStateOf<LookupResult?>(null)
     var lookedUpUrl by mutableStateOf("")
@@ -78,9 +79,19 @@ object HomeState {
                 withContext(Dispatchers.IO) { Engine.prepare { engineStatus = it } }
                 engineReady = true
             } catch (e: Exception) {
-                engineStatus = "Couldn't get the downloader ready: ${e.message}. Check the internet and restart."
+                engineFailed = true
+                engineStatus = "Couldn't get the downloader ready (${e.message ?: e.javaClass.simpleName}). " +
+                    "Check the internet, then try again."
             }
         }
+    }
+
+    /** The "Try again" button after a failed first-start download. */
+    fun retryEngine() {
+        engineFailed = false
+        engineStatus = "Getting the downloader ready…"
+        preparing = false
+        prepareEngine()
     }
 
     /** Looks up the link in the box (also used when a link is dropped onto the window). */
@@ -136,8 +147,9 @@ fun HomeScreen(
         }
         if (s.engineStatus.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!s.engineReady && !s.engineStatus.startsWith("Couldn't")) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Text(s.engineStatus, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!s.engineReady && !s.engineFailed) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(s.engineStatus, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+                if (s.engineFailed) TextButton(onClick = s::retryEngine) { Text("Try again") }
             }
         }
         when (val r = s.result) {
